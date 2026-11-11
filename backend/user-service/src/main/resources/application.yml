@@ -120,7 +120,7 @@ sa-token:
 
 # 图形验证码（captcha-starter）：默认 Redis 缓存，无 Redis 可切 memory
 captcha:
-  enabled: true
+  enabled: ${CAPTCHA_ENABLED:true}
   code-mode: random
   cache-mode: redis
   length: 6

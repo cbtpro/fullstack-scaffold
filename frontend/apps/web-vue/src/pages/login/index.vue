@@ -25,7 +25,7 @@
             autocomplete="current-password"
           />
         </a-form-item>
-        <a-form-item :label="t('login.captcha')" required>
+        <a-form-item v-if="captchaRequired" :label="t('login.captcha')" required>
           <div class="captcha-row">
             <a-form-item
               name="captchaCode"
@@ -39,8 +39,8 @@
               />
             </a-form-item>
             <img
-              v-if="captcha"
-              :src="captcha.image"
+              v-if="challenge"
+              :src="challenge.image"
               :alt="t('login.captcha')"
               :title="t('login.captcha')"
               class="captcha-img"
@@ -59,11 +59,11 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { message } from 'ant-design-vue';
-import type { CaptchaChallenge, LoginRequest, LoginResult, User } from '@fs/types';
+import type { LoginCaptchaChallenge, LoginRequest, LoginResult, User } from '@fs/types';
 import { getDeviceFingerprint, setToken } from '@fs/auth';
 import { fs } from '@/request';
 import { useAuthStore } from '@/store/auth';
@@ -73,11 +73,13 @@ const router = useRouter();
 const auth = useAuthStore();
 const submitting = ref(false);
 const form = reactive<LoginRequest>({ username: 'admin', password: '123456', captchaCode: '' });
-const captcha = ref<CaptchaChallenge | null>(null);
+const captcha = ref<LoginCaptchaChallenge | null>(null);
+const captchaRequired = computed(() => captcha.value?.required !== false);
+const challenge = computed(() => (captcha.value?.required === false ? null : captcha.value));
 
 async function loadCaptcha() {
   try {
-    captcha.value = await fs.get<CaptchaChallenge>('/auth/captcha');
+    captcha.value = await fs.get<LoginCaptchaChallenge>('/auth/captcha');
   } catch {
     /* 业务/网络错误已由 request 层提示 */
   }
@@ -90,7 +92,8 @@ async function onFinish() {
   try {
     const { token, user } = await fs.post<LoginResult>('/auth/login', {
       ...form,
-      captchaId: captcha.value?.captchaId,
+      captchaId: challenge.value?.captchaId,
+      captchaCode: captchaRequired.value ? form.captchaCode : undefined,
       deviceFingerprint: getDeviceFingerprint(),
     });
     setToken(token);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Form, Input, Typography, message } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { CaptchaChallenge, LoginRequest, LoginResult, User } from '@fs/types';
+import type { LoginCaptchaChallenge, LoginRequest, LoginResult, User } from '@fs/types';
 import { getDeviceFingerprint, setToken } from '@fs/auth';
 import { fs } from '@/request';
 import { useAuth } from '@/store/auth';
@@ -12,11 +12,13 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const setAuth = useAuth((s) => s.set);
   const [submitting, setSubmitting] = useState(false);
-  const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
+  const [captcha, setCaptcha] = useState<LoginCaptchaChallenge | null>(null);
+  const captchaRequired = captcha?.required !== false;
+  const challenge = captcha?.required === false ? null : captcha;
 
   const loadCaptcha = useCallback(async () => {
     try {
-      setCaptcha(await fs.get<CaptchaChallenge>('/auth/captcha'));
+      setCaptcha(await fs.get<LoginCaptchaChallenge>('/auth/captcha'));
     } catch {
       /* 业务/网络错误已由 request 层提示 */
     }
@@ -31,7 +33,8 @@ export default function LoginPage() {
     try {
       const { token, user } = await fs.post<LoginResult>('/auth/login', {
         ...values,
-        captchaId: captcha?.captchaId,
+        captchaId: challenge?.captchaId,
+        captchaCode: captchaRequired ? values.captchaCode : undefined,
         deviceFingerprint: getDeviceFingerprint(),
       });
       setToken(token);
@@ -75,26 +78,28 @@ export default function LoginPage() {
           >
             <Input.Password placeholder={t('login.passwordPlaceholder')} autoComplete="current-password" />
           </Form.Item>
-          <Form.Item label={t('login.captcha')} required>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Form.Item
-                name="captchaCode"
-                noStyle
-                rules={[{ required: true, message: t('login.captchaRequired') }]}
-              >
-                <Input placeholder={t('login.captchaPlaceholder')} autoComplete="off" />
-              </Form.Item>
-              {captcha && (
-                <img
-                  src={captcha.image}
-                  alt={t('login.captcha')}
-                  title={t('login.captcha')}
-                  onClick={() => void loadCaptcha()}
-                  style={{ height: 32, cursor: 'pointer', flexShrink: 0 }}
-                />
-              )}
-            </div>
-          </Form.Item>
+          {captchaRequired && (
+            <Form.Item label={t('login.captcha')} required>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Form.Item
+                  name="captchaCode"
+                  noStyle
+                  rules={[{ required: true, message: t('login.captchaRequired') }]}
+                >
+                  <Input placeholder={t('login.captchaPlaceholder')} autoComplete="off" />
+                </Form.Item>
+                {challenge && (
+                  <img
+                    src={challenge.image}
+                    alt={t('login.captcha')}
+                    title={t('login.captcha')}
+                    onClick={() => void loadCaptcha()}
+                    style={{ height: 32, cursor: 'pointer', flexShrink: 0 }}
+                  />
+                )}
+              </div>
+            </Form.Item>
+          )}
           <Form.Item style={{ marginBottom: 0 }}>
             <Button type="primary" htmlType="submit" block loading={submitting}>
               {t('login.submit')}

@@ -4,7 +4,7 @@ import com.scaffold.auth.AuthManager;
 import com.scaffold.auth.model.LoginRequest;
 import com.scaffold.auth.model.LoginResult;
 import com.scaffold.auth.model.UserInfo;
-import com.scaffold.captcha.CaptchaService;
+import com.scaffold.user.security.LoginCaptcha;
 import com.scaffold.common.api.Result;
 import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
@@ -37,20 +37,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoginController {
 
     private final AuthManager authManager;
-    private final CaptchaService captchaService;
+    private final LoginCaptcha loginCaptcha;
     private final UserService userService;
     private final LoginLockoutService loginLockoutService;
     private final LoginAudit loginAudit;
     private final int trustedProxyCount;
 
     public LoginController(AuthManager authManager,
-                           CaptchaService captchaService,
+                           LoginCaptcha loginCaptcha,
                            UserService userService,
                            LoginLockoutService loginLockoutService,
                            LoginAudit loginAudit,
                            @Value("${scaffold.client-ip.trusted-proxy-count:1}") int trustedProxyCount) {
         this.authManager = authManager;
-        this.captchaService = captchaService;
+        this.loginCaptcha = loginCaptcha;
         this.userService = userService;
         this.loginLockoutService = loginLockoutService;
         this.loginAudit = loginAudit;
@@ -61,7 +61,7 @@ public class LoginController {
     @Operation(summary = "用户登录", description = "校验验证码与账号密码并颁发 token")
     public Result<LoginResult> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         String username = request.getUsername();
-        if (!captchaService.verify(request.getCaptchaId(), request.getCaptchaCode())) {
+        if (!loginCaptcha.verify(request.getCaptchaId(), request.getCaptchaCode())) {
             loginAudit.record(username, LoginAudit.EVENT_LOGIN, false, "验证码错误", httpRequest);
             throw new BizException(ResultCode.CAPTCHA_INVALID);
         }

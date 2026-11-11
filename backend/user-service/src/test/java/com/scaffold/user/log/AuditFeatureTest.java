@@ -19,6 +19,7 @@ import com.scaffold.user.mapper.OperationLogMapper;
 import com.scaffold.user.mapper.PermissionMapper;
 import com.scaffold.user.mapper.RoleMapper;
 import com.scaffold.user.security.LoginLockoutService;
+import com.scaffold.user.security.LoginCaptchaConfiguration;
 import com.scaffold.user.service.UserService;
 import com.scaffold.user.service.impl.LoginLogServiceImpl;
 import com.scaffold.user.service.impl.OperationLogServiceImpl;
@@ -51,7 +52,8 @@ class AuditFeatureTest {
             OperationLogAspect.class, OperationLogRecorder.class, AuditMenuVisibility.class,
             LoginLogServiceImpl.class, OperationLogServiceImpl.class,
             LoginLogController.class, OperationLogController.class,
-            LoginController.class, UserController.class, RbacServiceImpl.class, GlobalExceptionHandler.class})
+            LoginController.class, LoginCaptchaConfiguration.class, UserController.class,
+            RbacServiceImpl.class, GlobalExceptionHandler.class})
     static class FeatureContext {}
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()

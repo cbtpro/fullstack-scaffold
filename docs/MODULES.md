@@ -13,7 +13,7 @@
 注意：
 
 - 不承诺给所有模块加一个相同的开关。鉴权关闭会改变安全边界；基础契约关闭会影响所有调用方。需要不同策略时，优先在初始化阶段选择合适依赖。
-- 验证码关闭测试针对新生成项目。现有 user-service 的登录控制器强制使用验证码，不支持直接关闭；若要拆成可选的登录策略，还需单独改造并补安全回归。
+- 新生成项目关闭验证码后不注册示例验证码路由。现有 user-service 保留登录挑战接口，通过显式状态通知双端，见下文。
 - 生成项目选装 id 时，示例记录会注入发号器。直接关闭 id 而保留这一业务适配会启动失败，这是依赖缺失；不要使用静默降级生成另一类 ID。
 - 当前管理能力仍由 user-service 承载。字典、审计已支持独立关闭，尚未拆成独立制品；用户和角色尚未选装化。初始化器不复制管理后台。
 
@@ -39,6 +39,17 @@ mvn -f backend/pom.xml -pl user-service -am test \
 ```sh
 mvn -f backend/pom.xml -pl user-service -am test \
   -Dtest=AuditFeatureTest,LoginLogRecorderTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+## 登录验证码策略
+
+现有部署默认校验图形验证码。用户服务通过 `LoginCaptcha` 接口获取挑战与校验，启用时缺少验证码实现会阻止启动。若部署已明确选择关闭图形验证码，设置 `CAPTCHA_ENABLED=false`（或 `captcha.enabled=false`），并部署支持该状态的 React/Vue 版本。密码校验、失败计数、账号锁定和网关限流仍遵循各自原有配置。
+
+`GET /api/auth/captcha` 始终可调用。启用时仍返回 `captchaId` 和 `image`，额外返回 `required: true`；关闭时仅返回 `required: false`。只有收到显式的 `false` 时双端才隐藏验证码，旧格式和请求失败不会被当成关闭。此开关需要重启用户服务，不是运行时切换。
+
+```sh
+mvn -f backend/pom.xml -pl user-service -am test \
+  -Dtest=LoginCaptchaFeatureTest,AuditFeatureTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## 可重复验收

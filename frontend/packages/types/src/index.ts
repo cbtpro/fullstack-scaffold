@@ -100,6 +100,9 @@ export interface CaptchaChallenge {
   image: string;
 }
 
+/** An explicit false disables the form field; legacy responses still require a challenge. */
+export type LoginCaptchaChallenge = (CaptchaChallenge & { required?: true }) | { required: false };
+
 /** 登录响应。 */
 export interface LoginResult {
   token: string;
