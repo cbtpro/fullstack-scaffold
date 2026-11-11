@@ -6,21 +6,25 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Descriptions, Form, Input, Skeleton, Typography, message } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { ProfileUpdatePayload, User } from '@fs/types';
+import {
+  getProfile,
+  updateProfile,
+  type ProfileDetails,
+  type ProfileUpdateRequest,
+} from '@fs/request/profile';
 import { fs } from '@/request';
 import { useAuth } from '@/store/auth';
 
 export default function ProfilePage() {
   const { t } = useTranslation();
-  const setAuth = useAuth((s) => s.set);
-  const [profile, setProfile] = useState<User | null>(null);
+  const [profile, setProfile] = useState<ProfileDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm<ProfileUpdatePayload>();
+  const [form] = Form.useForm<ProfileUpdateRequest>();
 
   useEffect(() => {
     let active = true;
-    fs.get<User>('/user/profile')
+    getProfile(fs)
       .then((data) => {
         if (!active) return;
         setProfile(data);
@@ -41,7 +45,7 @@ export default function ProfilePage() {
   const onSave = async () => {
     const values = await form.validateFields();
     setSaving(true);
-    fs.put<User>('/user/profile', values)
+    updateProfile(fs, values)
       .then((updated) => {
         setProfile(updated);
         form.setFieldsValue({
@@ -49,8 +53,18 @@ export default function ProfilePage() {
           email: updated.email,
           phone: updated.phone,
         });
-        // 同步顶栏展示的昵称，避免与已保存资料不一致
-        setAuth({ user: updated });
+        // 资料响应不包含角色和权限，保留已有登录态字段。
+        const { user, set } = useAuth.getState();
+        if (user && updated.id !== undefined && String(user.id) === String(updated.id)) {
+          set({
+            user: {
+              ...user,
+              nickname: updated.nickname ?? undefined,
+              email: updated.email ?? undefined,
+              phone: updated.phone ?? undefined,
+            },
+          });
+        }
         message.success(t('profile.saveSuccess'));
       })
       .finally(() => setSaving(false));

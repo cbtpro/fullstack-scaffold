@@ -6,6 +6,7 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.user.dto.LoginLogQuery;
 import com.scaffold.user.entity.LoginLogRecord;
+import com.scaffold.user.log.AuditEnabled;
 import com.scaffold.user.mapper.LoginLogMapper;
 import com.scaffold.user.service.LoginLogService;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import org.springframework.util.StringUtils;
 /**
  * 登录日志查询实现。
  */
+@AuditEnabled
 @Service
 public class LoginLogServiceImpl implements LoginLogService {
 

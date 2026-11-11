@@ -13,6 +13,7 @@ import LoginLogPage from '@/pages/login-log';
 import DictPage from '@/pages/dict';
 import ProfilePage from '@/pages/profile';
 import type { RouteHandle } from '@/components/TabBar';
+import DemoRecordsPage from '@/pages/demo-records';
 import NotFoundPage from '@/pages/error/NotFound';
 
 export const router = createBrowserRouter([
@@ -87,6 +88,15 @@ export const router = createBrowserRouter([
         element: <UserFormPage />,
         handle: { title: (t, params) => `${t('user.editTitle')} #${params.id}` } satisfies RouteHandle,
       },
+      ...(import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO === 'true'
+        ? [
+            {
+              path: 'demo-records',
+              element: <DemoRecordsPage />,
+              handle: { title: () => '接入示例', permission: 'demo:record:list' } satisfies RouteHandle,
+            },
+          ]
+        : []),
       // 兜底 404：未匹配的路径渲染带布局的 NotFound 页
       {
         path: '*',

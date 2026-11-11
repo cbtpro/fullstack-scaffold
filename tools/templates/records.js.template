@@ -1,0 +1,13 @@
+@auth@export const requiresToken = true;
+@!auth@export const requiresToken = false;
+
+export async function loadRecords(page, token) {
+  if (requiresToken && !token.trim()) throw new Error('请输入访问令牌');
+  const headers = requiresToken ? { Authorization: `Bearer ${token.trim()}` } : {};
+  const response = await fetch(`/api/records?page=${page}&size=2`, { headers });
+  const result = await response.json();
+  if (!response.ok || result.code !== 0) {
+    throw new Error(result.message || `请求失败：HTTP ${response.status}`);
+  }
+  return result.data;
+}

@@ -1,0 +1,23 @@
+package __PACKAGE__;
+
+import com.scaffold.captcha.CaptchaChallenge;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.scaffold.captcha.CaptchaService;
+import com.scaffold.common.api.Result;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@ConditionalOnProperty(prefix = "captcha", name = "enabled", havingValue = "true", matchIfMissing = true)
+class CaptchaController {
+    private final CaptchaService captcha;
+
+    CaptchaController(CaptchaService captcha) {
+        this.captcha = captcha;
+    }
+
+    @GetMapping("/api/auth/captcha")
+    public Result<CaptchaChallenge> challenge() {
+        return Result.success(captcha.generate());
+    }
+}

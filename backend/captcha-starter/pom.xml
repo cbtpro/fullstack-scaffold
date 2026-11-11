@@ -15,6 +15,11 @@
     <description>图形验证码 Starter：生成/渲染/缓存三层 Bean 设计，captcha.* 配置一行扩展实现</description>
 
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Spring Boot 自动配置支持 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

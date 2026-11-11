@@ -1,6 +1,9 @@
 package com.scaffold.common;
 
 import com.scaffold.common.config.CorsConfig;
+import com.scaffold.common.exception.GlobalExceptionHandler;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;
@@ -20,4 +23,9 @@ import org.springframework.context.annotation.Import;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import(CorsConfig.class)
 public class CommonServletAutoConfiguration {
+    @Bean
+    @ConditionalOnMissingBean(GlobalExceptionHandler.class)
+    GlobalExceptionHandler scaffoldGlobalExceptionHandler() {
+        return new GlobalExceptionHandler();
+    }
 }

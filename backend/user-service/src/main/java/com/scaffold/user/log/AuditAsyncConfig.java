@@ -19,6 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @Configuration
 @EnableAsync
+@AuditEnabled
 public class AuditAsyncConfig {
 
     @Bean("auditLogExecutor")

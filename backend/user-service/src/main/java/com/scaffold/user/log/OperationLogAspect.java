@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
 @Aspect
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 50)
+@AuditEnabled
 public class OperationLogAspect {
 
     /** 网关鉴权成功后注入的可信用户标识头 */

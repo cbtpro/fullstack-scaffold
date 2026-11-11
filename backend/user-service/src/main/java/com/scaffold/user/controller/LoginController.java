@@ -10,7 +10,7 @@ import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
 import com.scaffold.common.web.ClientIpResolver;
 import com.scaffold.user.dto.ChangePasswordRequest;
-import com.scaffold.user.log.LoginLogRecorder;
+import com.scaffold.user.log.LoginAudit;
 import com.scaffold.user.security.LoginLockoutService;
 import com.scaffold.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,20 +40,20 @@ public class LoginController {
     private final CaptchaService captchaService;
     private final UserService userService;
     private final LoginLockoutService loginLockoutService;
-    private final LoginLogRecorder loginLogRecorder;
+    private final LoginAudit loginAudit;
     private final int trustedProxyCount;
 
     public LoginController(AuthManager authManager,
                            CaptchaService captchaService,
                            UserService userService,
                            LoginLockoutService loginLockoutService,
-                           LoginLogRecorder loginLogRecorder,
+                           LoginAudit loginAudit,
                            @Value("${scaffold.client-ip.trusted-proxy-count:1}") int trustedProxyCount) {
         this.authManager = authManager;
         this.captchaService = captchaService;
         this.userService = userService;
         this.loginLockoutService = loginLockoutService;
-        this.loginLogRecorder = loginLogRecorder;
+        this.loginAudit = loginAudit;
         this.trustedProxyCount = trustedProxyCount;
     }
 
@@ -62,25 +62,25 @@ public class LoginController {
     public Result<LoginResult> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         String username = request.getUsername();
         if (!captchaService.verify(request.getCaptchaId(), request.getCaptchaCode())) {
-            loginLogRecorder.record(username, LoginLogRecorder.EVENT_LOGIN, false, "验证码错误", httpRequest);
+            loginAudit.record(username, LoginAudit.EVENT_LOGIN, false, "验证码错误", httpRequest);
             throw new BizException(ResultCode.CAPTCHA_INVALID);
         }
         try {
             loginLockoutService.assertNotLocked(username);
         } catch (BizException e) {
             // 锁定期内的尝试同样入账，越是被拒绝的登录越需要审计
-            loginLogRecorder.record(username, LoginLogRecorder.EVENT_LOGIN, false, e.getMessage(), httpRequest);
+            loginAudit.record(username, LoginAudit.EVENT_LOGIN, false, e.getMessage(), httpRequest);
             throw e;
         }
         try {
             LoginResult result = authManager.login(request);
             loginLockoutService.reset(username);
-            loginLogRecorder.record(username, LoginLogRecorder.EVENT_LOGIN, true, "登录成功", httpRequest);
+            loginAudit.record(username, LoginAudit.EVENT_LOGIN, true, "登录成功", httpRequest);
             return Result.success(result, "登录成功");
         } catch (BizException e) {
             // 仅统计凭据校验失败：验证码错误在上一步已拦截，不计入账号失败次数
             loginLockoutService.recordFailure(username, clientIp(httpRequest));
-            loginLogRecorder.record(username, LoginLogRecorder.EVENT_LOGIN, false, e.getMessage(), httpRequest);
+            loginAudit.record(username, LoginAudit.EVENT_LOGIN, false, e.getMessage(), httpRequest);
             throw e;
         }
     }
@@ -96,7 +96,7 @@ public class LoginController {
             authManager.logout(token);
         }
         if (username != null) {
-            loginLogRecorder.record(username, LoginLogRecorder.EVENT_LOGOUT, true, "退出登录", request);
+            loginAudit.record(username, LoginAudit.EVENT_LOGOUT, true, "退出登录", request);
         }
         return Result.success();
     }

@@ -10,6 +10,7 @@ import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
 import com.scaffold.common.log.OperationLog;
 import com.scaffold.user.dto.MenuNode;
+import com.scaffold.user.dto.ProfileResponse;
 import com.scaffold.user.dto.ProfileUpdateRequest;
 import com.scaffold.user.dto.ResetPasswordRequest;
 import com.scaffold.user.entity.Permission;
@@ -82,16 +83,16 @@ public class UserController {
 
     @GetMapping("/profile")
     @Operation(summary = "本人资料", description = "按 token 解析 user id，无需额外权限")
-    public Result<User> profile(HttpServletRequest request) {
-        return Result.success(userService.getProfile(currentUserId(request)));
+    public Result<ProfileResponse> profile(HttpServletRequest request) {
+        return Result.success(ProfileResponse.from(userService.getProfile(currentUserId(request))));
     }
 
     @PutMapping("/profile")
     @Operation(summary = "维护本人资料", description = "仅允许修改昵称、邮箱、手机")
     @OperationLog(module = "个人中心", action = "修改资料", description = "维护本人资料")
-    public Result<User> updateProfile(HttpServletRequest request,
+    public Result<ProfileResponse> updateProfile(HttpServletRequest request,
                                       @RequestBody ProfileUpdateRequest body) {
-        return Result.success(userService.updateProfile(currentUserId(request), body));
+        return Result.success(ProfileResponse.from(userService.updateProfile(currentUserId(request), body)));
     }
 
     @GetMapping("/{id}")

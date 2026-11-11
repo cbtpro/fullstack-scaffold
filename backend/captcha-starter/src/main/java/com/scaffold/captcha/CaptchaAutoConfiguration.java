@@ -30,6 +30,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 public class CaptchaAutoConfiguration {
 
     @Bean
+    @ConditionalOnMissingBean(CaptchaCodeGenerator.class)
     @ConditionalOnProperty(prefix = "captcha", name = "code-mode", havingValue = "random", matchIfMissing = true)
     public CaptchaCodeGenerator randomCodeGenerator(CaptchaProperties props) {
         return new RandomCodeGenerator(props);
@@ -42,6 +43,7 @@ public class CaptchaAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean(CaptchaCache.class)
     @ConditionalOnBean(StringRedisTemplate.class)
     @ConditionalOnProperty(prefix = "captcha", name = "cache-mode", havingValue = "redis", matchIfMissing = true)
     public CaptchaCache redisCaptchaCache(StringRedisTemplate redisTemplate, CaptchaProperties props) {
@@ -49,6 +51,7 @@ public class CaptchaAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean(CaptchaCache.class)
     @ConditionalOnProperty(prefix = "captcha", name = "cache-mode", havingValue = "memory")
     public CaptchaCache memoryCaptchaCache() {
         return new MemoryCaptchaCache();

@@ -6,6 +6,7 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.user.dto.OperationLogQuery;
 import com.scaffold.user.entity.OperationLogRecord;
+import com.scaffold.user.log.AuditEnabled;
 import com.scaffold.user.mapper.OperationLogMapper;
 import com.scaffold.user.service.OperationLogService;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import org.springframework.util.StringUtils;
 /**
  * 操作日志查询实现。
  */
+@AuditEnabled
 @Service
 public class OperationLogServiceImpl implements OperationLogService {
 

@@ -37,14 +37,14 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { message } from 'ant-design-vue';
-import type { User } from '@fs/types';
+import { getProfile, updateProfile, type ProfileDetails } from '@fs/request/profile';
 import { fs } from '@/request';
 import { useAuthStore } from '@/store/auth';
 
 const { t } = useI18n();
 const auth = useAuthStore();
 
-const profile = ref<User | null>(null);
+const profile = ref<ProfileDetails | null>(null);
 const loading = ref(true);
 const saving = ref(false);
 const formRef = ref();
@@ -54,14 +54,14 @@ const rules = computed(() => ({
   email: [{ type: 'email', message: t('profile.emailInvalid') }],
 }));
 
-function applyForm(data: User) {
+function applyForm(data: ProfileDetails) {
   form.nickname = data.nickname ?? '';
   form.email = data.email ?? '';
   form.phone = data.phone ?? '';
 }
 
 onMounted(() => {
-  fs.get<User>('/user/profile')
+  getProfile(fs)
     .then((data) => {
       profile.value = data;
       applyForm(data);
@@ -76,13 +76,23 @@ function onSave() {
     .validate()
     .then(() => {
       saving.value = true;
-      return fs.put<User>('/user/profile', { ...form });
+      return updateProfile(fs, { ...form });
     })
-    .then((updated: User) => {
+    .then((updated: ProfileDetails) => {
       profile.value = updated;
       applyForm(updated);
-      // 同步顶栏展示的昵称，避免与已保存资料不一致
-      auth.set({ user: updated });
+      // 资料响应不包含角色和权限，保留已有登录态字段。
+      const user = auth.user;
+      if (user && updated.id !== undefined && String(user.id) === String(updated.id)) {
+        auth.set({
+          user: {
+            ...user,
+            nickname: updated.nickname ?? undefined,
+            email: updated.email ?? undefined,
+            phone: updated.phone ?? undefined,
+          },
+        });
+      }
       message.success(t('profile.saveSuccess'));
     })
     .catch(() => {

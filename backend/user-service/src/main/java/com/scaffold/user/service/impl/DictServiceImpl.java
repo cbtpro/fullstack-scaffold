@@ -6,6 +6,7 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
+import com.scaffold.user.dictionary.DictionaryEnabled;
 import com.scaffold.user.dto.DictQuery;
 import com.scaffold.user.entity.DictItem;
 import com.scaffold.user.entity.DictType;
@@ -26,6 +27,7 @@ import java.util.List;
  * <p>唯一性在应用层按「未删除记录」判定，与数据库唯一索引配合：
  * 数据库侧约束保证并发下的最终一致，应用层负责给出可读的报错。
  */
+@DictionaryEnabled
 @Service
 @RequiredArgsConstructor
 public class DictServiceImpl implements DictService {

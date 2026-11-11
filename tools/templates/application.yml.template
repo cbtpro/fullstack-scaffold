@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: __NAME__
+server:
+  address: ${APP_BIND_ADDRESS:127.0.0.1}
+  port: ${APP_PORT:8080}
+@auth@auth:
+@auth@  type: JWT
+@auth@  jwt:
+@auth@    secret: ${AUTH_JWT_SECRET:}
+@captcha@captcha:
+@captcha@  cache-mode: memory
+@id@scaffold:
+@id@  id:
+@id@    worker-id: ${SNOWFLAKE_WORKER_ID:0}
+@storage@scaffold.storage.enabled: ${STORAGE_ENABLED:false}
+@storage@scaffold.storage.root: ${STORAGE_ROOT:}
+@storage@scaffold.storage.max-size: ${STORAGE_MAX_SIZE:10MB}

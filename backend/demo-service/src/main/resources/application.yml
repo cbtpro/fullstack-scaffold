@@ -1,0 +1,10 @@
+server:
+  port: ${DEMO_PORT:8002}
+  address: ${DEMO_BIND_ADDRESS:127.0.0.1}
+auth:
+  type: JWT
+  jwt:
+    secret: ${AUTH_JWT_SECRET:}
+  gateway:
+    enforce-trust: true
+    trust-secret: ${AUTH_GATEWAY_SECRET:}

@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration
 import org.springframework.boot.autoconfigure.transaction.TransactionAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -64,20 +65,6 @@ public class SnowflakeAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnMissingBean(TimestampBookkeeper.class)
-    @ConditionalOnClass(JdbcTemplate.class)
-    @ConditionalOnBean(JdbcTemplate.class)
-    @ConditionalOnProperty(prefix = "scaffold.id", name = "persist-timestamp-watermark", havingValue = "true", matchIfMissing = true)
-    public TimestampBookkeeper jdbcTimestampBookkeeper(JdbcTemplate jdbcTemplate,
-                                                       SnowflakeProperties properties,
-                                                       WorkerIdProvider workerIdProvider) {
-        String nodeKey = properties.getNodeKey() == null || properties.getNodeKey().isBlank()
-                ? "worker-" + workerIdProvider.getWorkerId()
-                : properties.getNodeKey();
-        return new JdbcTimestampBookkeeper(jdbcTemplate, nodeKey, workerIdProvider.getWorkerId());
-    }
-
-    @Bean
     @ConditionalOnMissingBean(SnowflakeIdGenerator.class)
     public SnowflakeIdGenerator snowflakeIdGenerator(Clock clock,
                                                      SnowflakeProperties properties,
@@ -86,68 +73,89 @@ public class SnowflakeAutoConfiguration {
         return new DefaultSnowflakeIdGenerator(clock, properties, workerIdProvider, bookkeeper.getIfAvailable());
     }
 
-    /**
-     * 水位后台快照。仅在确实装配了持久化 {@link TimestampBookkeeper} 时生效。
-     */
-    @Bean(destroyMethod = "close")
+    // Isolate optional return and parameter types from Spring's bean method introspection.
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(JdbcTemplate.class)
-    @ConditionalOnBean({JdbcTemplate.class, TimestampBookkeeper.class})
-    @ConditionalOnProperty(prefix = "scaffold.id", name = "persist-timestamp-watermark", havingValue = "true", matchIfMissing = true)
-    public SnowflakeWatermarkSnapshotter snowflakeWatermarkSnapshotter(SnowflakeIdGenerator generator,
-                                                                       TimestampBookkeeper bookkeeper,
-                                                                       SnowflakeProperties properties) {
-        if (!(generator instanceof DefaultSnowflakeIdGenerator cast)) {
-            throw new IllegalStateException(
-                    "水位快照需要 DefaultSnowflakeIdGenerator，当前类型为 " + generator.getClass().getName());
+    static class JdbcSupport {
+        @Bean
+        @ConditionalOnMissingBean(TimestampBookkeeper.class)
+        @ConditionalOnBean(JdbcTemplate.class)
+        @ConditionalOnProperty(prefix = "scaffold.id", name = "persist-timestamp-watermark", havingValue = "true", matchIfMissing = true)
+        public TimestampBookkeeper jdbcTimestampBookkeeper(JdbcTemplate jdbcTemplate,
+                                                           SnowflakeProperties properties,
+                                                           WorkerIdProvider workerIdProvider) {
+            String nodeKey = properties.getNodeKey() == null || properties.getNodeKey().isBlank()
+                    ? "worker-" + workerIdProvider.getWorkerId()
+                    : properties.getNodeKey();
+            return new JdbcTimestampBookkeeper(jdbcTemplate, nodeKey, workerIdProvider.getWorkerId());
         }
-        SnowflakeWatermarkSnapshotter snapshotter =
-                new SnowflakeWatermarkSnapshotter(cast, bookkeeper, properties.getWatermarkSnapshotIntervalMs());
-        snapshotter.start();
-        return snapshotter;
+
+        /**
+         * 水位后台快照。仅在确实装配了持久化 {@link TimestampBookkeeper} 时生效。
+         */
+        @Bean(destroyMethod = "close")
+        @ConditionalOnBean({JdbcTemplate.class, TimestampBookkeeper.class})
+        @ConditionalOnProperty(prefix = "scaffold.id", name = "persist-timestamp-watermark", havingValue = "true", matchIfMissing = true)
+        public SnowflakeWatermarkSnapshotter snowflakeWatermarkSnapshotter(SnowflakeIdGenerator generator,
+                                                                           TimestampBookkeeper bookkeeper,
+                                                                           SnowflakeProperties properties) {
+            if (!(generator instanceof DefaultSnowflakeIdGenerator cast)) {
+                throw new IllegalStateException(
+                        "水位快照需要 DefaultSnowflakeIdGenerator，当前类型为 " + generator.getClass().getName());
+            }
+            SnowflakeWatermarkSnapshotter snapshotter =
+                    new SnowflakeWatermarkSnapshotter(cast, bookkeeper, properties.getWatermarkSnapshotIntervalMs());
+            snapshotter.start();
+            return snapshotter;
+        }
+
+        /**
+         * 数据库版 Worker ID 租约。仅在 LEASE 模式且存在 JdbcTemplate 时装配。
+         */
+        @Bean
+        @ConditionalOnMissingBean(WorkerIdLease.class)
+        @ConditionalOnBean(JdbcTemplate.class)
+        @ConditionalOnProperty(prefix = "scaffold.id", name = "worker-id-mode", havingValue = "LEASE")
+        public JdbcWorkerIdLease jdbcWorkerIdLease(JdbcTemplate jdbcTemplate, SnowflakeProperties properties) {
+            assertLeaseTiming(properties);
+            return new JdbcWorkerIdLease(jdbcTemplate, properties.getLeaseTtlMs());
+        }
+
+        /**
+         * 全局序号分配器。仅在存在 JdbcTemplate 时装配。
+         */
+        @Bean
+        @ConditionalOnMissingBean(GlobalSequenceAllocator.class)
+        @ConditionalOnBean(JdbcTemplate.class)
+        public JdbcSequenceAllocator jdbcSequenceAllocator(JdbcTemplate jdbcTemplate) {
+            return new JdbcSequenceAllocator(jdbcTemplate);
+        }
     }
 
-    /**
-     * MyBatis-Plus 桥接。仅在 classpath 存在 mybatis-plus 时装配。
-     */
-    @Bean
-    @ConditionalOnMissingBean(IdentifierGenerator.class)
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(IdentifierGenerator.class)
-    public SnowflakeIdentifierGenerator snowflakeIdentifierGenerator(SnowflakeIdGenerator generator) {
-        return new SnowflakeIdentifierGenerator(generator);
+    static class MyBatisSupport {
+        /**
+         * MyBatis-Plus 桥接。仅在 classpath 存在 mybatis-plus 时装配。
+         */
+        @Bean
+        @ConditionalOnMissingBean(IdentifierGenerator.class)
+        public SnowflakeIdentifierGenerator snowflakeIdentifierGenerator(SnowflakeIdGenerator generator) {
+            return new SnowflakeIdentifierGenerator(generator);
+        }
     }
 
-    /**
-     * 数据库版 Worker ID 租约。仅在 LEASE 模式且存在 JdbcTemplate 时装配。
-     */
-    @Bean
-    @ConditionalOnMissingBean(WorkerIdLease.class)
-    @ConditionalOnClass(JdbcTemplate.class)
-    @ConditionalOnBean(JdbcTemplate.class)
-    @ConditionalOnProperty(prefix = "scaffold.id", name = "worker-id-mode", havingValue = "LEASE")
-    public JdbcWorkerIdLease jdbcWorkerIdLease(JdbcTemplate jdbcTemplate, SnowflakeProperties properties) {
-        assertLeaseTiming(properties);
-        return new JdbcWorkerIdLease(jdbcTemplate, properties.getLeaseTtlMs());
-    }
-
-    /**
-     * 全局序号分配器。仅在存在 JdbcTemplate 时装配。
-     */
-    @Bean
-    @ConditionalOnMissingBean(GlobalSequenceAllocator.class)
-    @ConditionalOnClass(JdbcTemplate.class)
-    @ConditionalOnBean(JdbcTemplate.class)
-    public JdbcSequenceAllocator jdbcSequenceAllocator(JdbcTemplate jdbcTemplate) {
-        return new JdbcSequenceAllocator(jdbcTemplate);
-    }
-
-    /**
-     * 发号器健康检查。仅在 classpath 存在 Actuator 时装配。
-     */
-    @Bean
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(HealthIndicator.class)
-    @ConditionalOnMissingBean(name = "snowflakeIdHealthIndicator")
-    public SnowflakeIdHealthIndicator snowflakeIdHealthIndicator(SnowflakeIdGenerator generator) {
-        return new SnowflakeIdHealthIndicator(generator);
+    static class ActuatorSupport {
+        /**
+         * 发号器健康检查。仅在 classpath 存在 Actuator 时装配。
+         */
+        @Bean
+        @ConditionalOnMissingBean(name = "snowflakeIdHealthIndicator")
+        public SnowflakeIdHealthIndicator snowflakeIdHealthIndicator(SnowflakeIdGenerator generator) {
+            return new SnowflakeIdHealthIndicator(generator);
+        }
     }
 
     /**

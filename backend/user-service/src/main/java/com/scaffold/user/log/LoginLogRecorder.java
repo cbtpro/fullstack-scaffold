@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 登录日志落库。异步执行，写入失败只告警不抛出：
@@ -24,12 +25,8 @@ import java.util.concurrent.Executor;
  */
 @Slf4j
 @Component
-public class LoginLogRecorder {
-
-    /** 事件类型：登录 */
-    public static final String EVENT_LOGIN = "LOGIN";
-    /** 事件类型：登出 */
-    public static final String EVENT_LOGOUT = "LOGOUT";
+@AuditEnabled
+public class LoginLogRecorder implements LoginAudit {
 
     /** User-Agent 长度上限，避免超长头撑大日志表 */
     private static final int MAX_USER_AGENT_LENGTH = 500;
@@ -54,6 +51,7 @@ public class LoginLogRecorder {
      * @param eventType LOGIN 或 LOGOUT
      * @param request   当前请求，用于采集地址与 User-Agent；为空时这两个字段留空
      */
+    @Override
     public void record(String username, String eventType, boolean success, String message,
                        HttpServletRequest request) {
         LoginLogRecord record = new LoginLogRecord();
@@ -68,7 +66,11 @@ public class LoginLogRecorder {
         }
         // 直接投递到审计线程池而非用 @Async：本方法承担采集职责，需在调用线程完成，
         // 异步注解会连采集一起挪到异步线程，反而踩到请求回收。
-        auditLogExecutor.execute(() -> persist(record));
+        try {
+            auditLogExecutor.execute(() -> persist(record));
+        } catch (RejectedExecutionException e) {
+            log.warn("登录日志未能提交：eventType={}", eventType, e);
+        }
     }
 
     private void persist(LoginLogRecord record) {

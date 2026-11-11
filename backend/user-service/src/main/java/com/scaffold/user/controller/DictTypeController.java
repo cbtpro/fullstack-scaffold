@@ -5,6 +5,7 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.Result;
 import com.scaffold.common.log.OperationLog;
+import com.scaffold.user.dictionary.DictionaryEnabled;
 import com.scaffold.user.dto.DictQuery;
 import com.scaffold.user.entity.DictItem;
 import com.scaffold.user.entity.DictType;
@@ -28,6 +29,7 @@ import java.util.List;
  * 字典类型管理。字典项由 {@link DictItemController} 单独维护，
  * 类型删除会连同其下所有项一并清理。
  */
+@DictionaryEnabled
 @RestController
 @RequestMapping("/api/dict-type")
 @RequiredArgsConstructor

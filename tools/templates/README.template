@@ -1,0 +1,22 @@
+# __NAME__
+
+要求：JDK 17+、Maven 3.9+。
+
+构建：`mvn -f backend/pom.xml package`。
+@versioned@此项目使用已发布的 Starter；升级时修改 `backend/app/pom.xml` 的父 POM 版本。
+@repository@制品库地址已写入应用 POM。若团队使用仓库镜像，可通过 Maven settings 管理访问。
+@auth@
+@auth@启动前设置 `AUTH_JWT_SECRET`（至少 32 字节，与 JWT 签发方一致）。
+@auth@查询需要签发方提供的 JWT 和 `record:list` 权限；项目未生成登录端点或默认账号。
+
+启动：`java -jar backend/app/target/app.jar`。
+接口：`GET /api/records?page=1&size=2`。
+@captcha@
+@captcha@验证码示例：`GET /api/auth/captcha`；使用单实例内存缓存，未接入登录校验。
+@id@
+@id@示例记录使用雪花 ID；多实例部署时请为每个实例设置不同的 `SNOWFLAKE_WORKER_ID`。
+@storage@
+@storage@文件存储默认关闭。设置 `STORAGE_ENABLED=true` 与绝对路径 `STORAGE_ROOT` 后，可注入 `FileStorage`；项目未生成上传或下载接口。
+@frontend@
+@frontend@前端（__FRONTEND__，Node.js 22）：在 `frontend` 执行 `npm ci` 和 `npm run dev`。
+@frontend@`API_TARGET` 可配置开发代理地址；生产环境用同源反向代理转发 `/api`。

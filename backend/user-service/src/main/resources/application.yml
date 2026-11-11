@@ -41,6 +41,11 @@ mybatis-plus:
 
 # 全局 Snowflake 发号器（id-starter）
 scaffold:
+  management:
+    dictionary:
+      enabled: ${DICTIONARY_ENABLED:true}
+    audit:
+      enabled: ${AUDIT_ENABLED:true}
   id:
     enabled: true
     # 固定纪元 2026-01-01T00:00:00Z，41 位时间戳可用约 69 年

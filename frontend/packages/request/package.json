@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./profile": {
+      "types": "./src/profile.generated.ts",
+      "import": "./src/profile.generated.ts"
     }
   },
   "scripts": {

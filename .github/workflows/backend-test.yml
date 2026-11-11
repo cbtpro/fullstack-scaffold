@@ -8,11 +8,15 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
+      - 'frontend/apps/web-react/src/pages/demo-records/contract.generated.ts'
+      - 'frontend/packages/request/src/profile.generated.ts'
       - 'docker/mysql/**'
       - '.github/workflows/backend-test.yml'
   pull_request:
     paths:
       - 'backend/**'
+      - 'frontend/apps/web-react/src/pages/demo-records/contract.generated.ts'
+      - 'frontend/packages/request/src/profile.generated.ts'
       - 'docker/mysql/**'
       - '.github/workflows/backend-test.yml'
   workflow_dispatch:
@@ -51,7 +55,7 @@ jobs:
 
       - name: Build and test
         working-directory: ./backend
-        run: mvn -B -ntp verify -Dit.db.url=jdbc:mysql://127.0.0.1:13306/fs_user
+        run: mvn -B -ntp -Pexample verify -Dit.db.url=jdbc:mysql://127.0.0.1:13306/fs_user
 
       - name: Upload surefire reports
         if: always()

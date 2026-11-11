@@ -6,6 +6,7 @@ import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.Result;
 import com.scaffold.user.dto.OperationLogQuery;
 import com.scaffold.user.entity.OperationLogRecord;
+import com.scaffold.user.log.AuditEnabled;
 import com.scaffold.user.service.OperationLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 操作日志查询端点。日志只读：写入由切面完成，不对外提供增删改，
  * 避免审计记录被接口层篡改。
  */
+@AuditEnabled
 @RestController
 @RequestMapping("/api/operation-log")
 @RequiredArgsConstructor

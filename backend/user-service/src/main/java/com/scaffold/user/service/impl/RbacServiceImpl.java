@@ -4,6 +4,7 @@ import com.scaffold.user.entity.Permission;
 import com.scaffold.user.entity.Role;
 import com.scaffold.user.mapper.PermissionMapper;
 import com.scaffold.user.mapper.RoleMapper;
+import com.scaffold.user.menu.MenuVisibilityPolicy;
 import com.scaffold.user.service.RbacService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class RbacServiceImpl implements RbacService {
 
     private final RoleMapper roleMapper;
     private final PermissionMapper permissionMapper;
+    private final List<MenuVisibilityPolicy> menuVisibilityPolicies;
 
     @Override
     public List<String> listRoleCodesByUserId(Long userId) {
@@ -59,6 +61,8 @@ public class RbacServiceImpl implements RbacService {
         if (userId == null) {
             return Collections.emptyList();
         }
-        return permissionMapper.selectMenusByUserId(userId);
+        return permissionMapper.selectMenusByUserId(userId).stream()
+                .filter(menu -> menuVisibilityPolicies.stream().allMatch(policy -> policy.isVisible(menu)))
+                .toList();
     }
 }

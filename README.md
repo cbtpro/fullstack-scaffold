@@ -220,3 +220,15 @@ A: Vite 默认构建目标（es2020）不支持顶层 await。`main.tsx` / `main
 ## 详细文档
 
 各模块详细说明见对应目录下的 README（按需补充）。
+
+最小业务接入样例见 [INTEGRATION.md](docs/INTEGRATION.md)。
+
+新项目可通过 [初始化入口](docs/INITIALIZER.md) 选择 React、Vue 或仅后端，并按需加入公共 Starter。
+
+前端公共包的按需安装与升级见 [FRONTEND_RELEASES.md](docs/FRONTEND_RELEASES.md)。
+
+文件存储可按需引入 [storage-starter](docs/STORAGE.md)，默认关闭。
+
+各公共模块的开关、替换接口及统一验收见 [MODULES.md](docs/MODULES.md)。
+
+可插拔脚手架的阶段验收与剩余工作见 [COMPONENT_PLAN.md](docs/COMPONENT_PLAN.md)。

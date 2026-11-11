@@ -1,0 +1,117 @@
+name: Initializer CI
+
+on:
+  push:
+    paths:
+      - 'tools/**'
+      - 'backend/**'
+      - '.github/workflows/initializer-ci.yml'
+  pull_request:
+    paths:
+      - 'tools/**'
+      - 'backend/**'
+      - '.github/workflows/initializer-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  shell-generated-project:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - frontend: react
+            modules: ''
+          - frontend: vue
+            modules: 'auth captcha id storage'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and generate
+        env:
+          FRAMEWORK: ${{ matrix.frontend }}
+          MODULES: ${{ matrix.modules }}
+        run: |
+          bash tools/tests/init_project_test.sh
+          read -r -a modules <<< "$MODULES"
+          bash tools/init_project.sh --name ci-sample --package org.example.ci \
+            --output "$RUNNER_TEMP/ci-sample" --frontend "$FRAMEWORK" --modules "${modules[@]}"
+      - name: Build generated project
+        run: |
+          mvn -B -ntp -f "$RUNNER_TEMP/ci-sample/backend/pom.xml" package
+          cd "$RUNNER_TEMP/ci-sample/frontend"
+          npm ci --ignore-scripts
+          npm run build
+      - name: Verify generated API
+        env:
+          FRAMEWORK: ${{ matrix.frontend }}
+        run: |
+          if [ "$FRAMEWORK" = vue ]; then
+            bash tools/tests/smoke_project.sh "$RUNNER_TEMP/ci-sample" --full
+          else
+            bash tools/tests/smoke_project.sh "$RUNNER_TEMP/ci-sample"
+          fi
+
+  powershell-generated-project:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and build on Windows
+        shell: powershell
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'ci-sample'
+          & .\tools\init_project.ps1 -Name ci-sample -Package org.example.ci -Output $output -Frontend vue -Modules auth,captcha,id,storage
+          mvn -B -ntp -f (Join-Path $output 'backend/pom.xml') package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location (Join-Path $output 'frontend')
+          npm.cmd ci --ignore-scripts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd run build
+
+  starter-upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Publish and upgrade in an isolated file repository
+        run: bash tools/tests/starter_release_test.sh
+
+  frontend-package-upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pack and upgrade frontend libraries in an independent project
+        run: bash tools/tests/frontend_release_test.sh
+
+  module-boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify module selection, replacement and disabling
+        run: bash tools/tests/module_acceptance.sh

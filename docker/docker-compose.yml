@@ -94,6 +94,8 @@ services:
     environment:
       # 环境档：dev / test / prod，见 backend/user-service/src/main/resources/application-*.yml
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DICTIONARY_ENABLED: ${DICTIONARY_ENABLED:-true}
+      AUDIT_ENABLED: ${AUDIT_ENABLED:-true}
       MYSQL_HOST: fs-mysql
       MYSQL_PORT: "3306"
       MYSQL_USER: root

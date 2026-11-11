@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -16,6 +17,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -96,5 +98,17 @@ class LoginLogRecorderTest {
         recorder.record("tester", LoginLogRecorder.EVENT_LOGIN, false, "密码错误", null);
 
         verify(mapper).insert(any(LoginLogRecord.class));
+    }
+
+    @Test
+    void rejectedAuditSubmissionDoesNotBreakLogin() {
+        LoginLogMapper mapper = mock(LoginLogMapper.class);
+        var recorder = new LoginLogRecorder(mapper, task -> {
+            throw new RejectedExecutionException("executor unavailable");
+        }, 1);
+
+        recorder.record("tester", LoginAudit.EVENT_LOGIN, true, "登录成功", null);
+
+        verifyNoInteractions(mapper);
     }
 }

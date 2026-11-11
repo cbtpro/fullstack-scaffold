@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@AuditEnabled
 public class OperationLogRecorder {
 
     private final OperationLogMapper operationLogMapper;

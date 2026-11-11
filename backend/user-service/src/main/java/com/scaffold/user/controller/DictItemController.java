@@ -5,6 +5,7 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.Result;
 import com.scaffold.common.log.OperationLog;
+import com.scaffold.user.dictionary.DictionaryEnabled;
 import com.scaffold.user.dto.DictQuery;
 import com.scaffold.user.entity.DictItem;
 import com.scaffold.user.service.DictService;
@@ -26,6 +27,7 @@ import java.util.List;
 /**
  * 字典项管理。按字典类型 id 归属，更新时不允许改变所属类型。
  */
+@DictionaryEnabled
 @RestController
 @RequestMapping("/api/dict-item")
 @RequiredArgsConstructor
