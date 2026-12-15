@@ -1,7 +1,7 @@
 package com.scaffold.user.device;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.scaffold.user.entity.BaseEntity;
+import com.scaffold.account.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

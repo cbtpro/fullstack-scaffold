@@ -27,7 +27,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-artifacts=(fullstack-scaffold-backend common auth-starter captcha-starter id-starter storage-starter)
+management_artifacts=(dictionary-starter audit-starter account-starter)
+artifacts=(fullstack-scaffold-backend common auth-starter captcha-starter id-starter storage-starter "${management_artifacts[@]}")
 for artifact in "${artifacts[@]}"; do
     destination="$repo/com/scaffold/$artifact/$version"
     if [ -e "$destination" ] || [ -L "$destination" ]; then
@@ -43,8 +44,21 @@ backend="$stage/source/backend"
 old=$(sed -n 's/^[[:space:]]*<version>\([^<]*\)<\/version>.*/\1/p' "$backend/pom.xml" | sed -n '1p')
 # Replace only the parent version and the internal dependency pins. A downstream
 # application's project.version must never become the version of its Starters.
-awk -v old="$old" -v release="$version" '
+awk -v old="$old" -v release="$version" -v management="${management_artifacts[*]}" '
+    BEGIN { count = split(management, modules, " ") }
     /<module>app<\/module>/ {next}
+    /<\/modules>/ {
+        for (i = 1; i <= count; i++) print "        <module>" modules[i] "</module>"
+    }
+    /<\/dependencies>/ {
+        for (i = 1; i <= count; i++) {
+            print "            <dependency>"
+            print "                <groupId>com.scaffold</groupId>"
+            print "                <artifactId>" modules[i] "</artifactId>"
+            print "                <version>" release "</version>"
+            print "            </dependency>"
+        }
+    }
     { if ($0 ~ /<version>\$\{project.version\}<\/version>/ ||
           index($0, "<version>" old "</version>")) {
         sub(/<version>[^<]+<\/version>/, "<version>" release "</version>")
@@ -52,7 +66,18 @@ awk -v old="$old" -v release="$version" '
       print
     }' "$backend/pom.xml" > "$stage/parent.xml"
 mv -- "$stage/parent.xml" "$backend/pom.xml"
-for artifact in common auth-starter captcha-starter id-starter storage-starter; do
+for artifact in "${management_artifacts[@]}"; do
+    mkdir -p -- "$backend/$artifact"
+    cp -- "$root/backend/$artifact/pom.xml" "$backend/$artifact/pom.xml"
+    sources="$root/backend/$artifact/src/main"
+    find "$sources" -type f ! -name '._*' ! -name '.DS_Store' -print0 > "$stage/sources"
+    while IFS= read -r -d '' file; do
+        target="$backend/$artifact/src/main/${file#"$sources/"}"
+        mkdir -p -- "$(dirname -- "$target")"
+        cp -- "$file" "$target"
+    done < "$stage/sources"
+done
+for artifact in "${artifacts[@]:1}"; do
     awk -v old="$old" -v release="$version" '
         index($0, "<version>" old "</version>") {
             sub(/<version>[^<]+<\/version>/, "<version>" release "</version>")

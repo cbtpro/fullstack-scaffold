@@ -11,7 +11,7 @@ import java.util.List;
  * 菜单节点 DTO。与前端 {@code @fs/types Menu} 契约对齐：
  * 树形结构，{@code meta} 内嵌 title/icon/permissions 等元信息。
  *
- * <p>由 {@link com.scaffold.user.entity.Permission}（type=1）扁平列表构建而成。
+ * <p>由 {@link com.scaffold.account.entity.Permission}（type=1）扁平列表构建而成。
  */
 @Data
 public class MenuNode implements Serializable {

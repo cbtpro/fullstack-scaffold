@@ -4,10 +4,11 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
-import com.scaffold.user.dto.DictQuery;
-import com.scaffold.user.entity.DictItem;
-import com.scaffold.user.entity.DictType;
-import com.scaffold.user.enums.EnableStatus;
+import com.scaffold.dictionary.dto.DictQuery;
+import com.scaffold.dictionary.entity.DictItem;
+import com.scaffold.dictionary.entity.DictType;
+import com.scaffold.dictionary.entity.DictionaryStatus;
+import com.scaffold.dictionary.service.DictService;
 import com.scaffold.user.support.ItDatabase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -114,7 +115,7 @@ class DictServiceBusinessTest {
         String code = unique("it_dict_type");
         DictType created = createType(code);
         assertThat(created.getId()).isNotNull();
-        assertThat(created.getStatus()).isEqualTo(EnableStatus.ENABLED);
+        assertThat(created.getStatus()).isEqualTo(DictionaryStatus.ENABLED);
 
         DictType duplicate = new DictType();
         duplicate.setCode(code);
@@ -136,7 +137,7 @@ class DictServiceBusinessTest {
 
         DictType disable = new DictType();
         disable.setId(type.getId());
-        disable.setStatus(EnableStatus.DISABLED);
+        disable.setStatus(DictionaryStatus.DISABLED);
         dictService.updateType(disable);
 
         assertThat(dictService.listEnabledTypes()).extracting(DictType::getId).doesNotContain(type.getId());
@@ -164,7 +165,7 @@ class DictServiceBusinessTest {
         // 更新走整体覆盖，标签与取值需一并带上（实现层没有做局部更新）
         disable.setLabel(itemA.getLabel());
         disable.setValue(itemA.getValue());
-        disable.setStatus(EnableStatus.DISABLED);
+        disable.setStatus(DictionaryStatus.DISABLED);
         dictService.updateItem(disable);
 
         assertThat(dictService.listItemsByTypeCode(typeA.getCode()))

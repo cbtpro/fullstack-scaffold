@@ -17,6 +17,9 @@
         <module>captcha-starter</module>
         <module>id-starter</module>
         <module>storage-starter</module>
+        <module>dictionary-starter</module>
+        <module>audit-starter</module>
+        <module>account-starter</module>
         <module>gateway-service</module>
         <module>user-service</module>
         <module>../docker/web-react</module>
@@ -108,6 +111,21 @@
         <dependency>
             <groupId>com.scaffold</groupId>
             <artifactId>storage-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>dictionary-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>audit-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>account-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
 

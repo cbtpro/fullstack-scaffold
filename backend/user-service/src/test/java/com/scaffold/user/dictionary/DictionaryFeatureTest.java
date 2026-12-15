@@ -3,20 +3,21 @@ package com.scaffold.user.dictionary;
 import com.scaffold.auth.AuthManager;
 import com.scaffold.auth.model.UserInfo;
 import com.scaffold.common.exception.GlobalExceptionHandler;
-import com.scaffold.user.controller.DictItemController;
-import com.scaffold.user.controller.DictTypeController;
+import com.scaffold.dictionary.DictionaryAutoConfiguration;
+import com.scaffold.dictionary.controller.DictItemController;
+import com.scaffold.dictionary.controller.DictTypeController;
 import com.scaffold.user.controller.UserController;
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.mapper.DictItemMapper;
-import com.scaffold.user.mapper.DictTypeMapper;
-import com.scaffold.user.mapper.PermissionMapper;
-import com.scaffold.user.mapper.RoleMapper;
-import com.scaffold.user.service.DictService;
-import com.scaffold.user.service.UserService;
-import com.scaffold.user.service.impl.DictServiceImpl;
-import com.scaffold.user.service.impl.RbacServiceImpl;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.entity.User;
+import com.scaffold.dictionary.mapper.DictItemMapper;
+import com.scaffold.dictionary.mapper.DictTypeMapper;
+import com.scaffold.account.mapper.PermissionMapper;
+import com.scaffold.account.mapper.RoleMapper;
+import com.scaffold.dictionary.service.DictService;
+import com.scaffold.account.service.UserService;
+import com.scaffold.account.service.impl.RbacServiceImpl;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -39,11 +40,11 @@ class DictionaryFeatureTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
-    @Import({DictTypeController.class, DictItemController.class, DictServiceImpl.class,
-            DictionaryMenuVisibility.class, RbacServiceImpl.class, UserController.class, GlobalExceptionHandler.class})
+    @Import({DictionaryMenuVisibility.class, RbacServiceImpl.class, UserController.class, GlobalExceptionHandler.class})
     static class FeatureContext {}
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(DictionaryAutoConfiguration.class))
             .withUserConfiguration(FeatureContext.class)
             .withBean(DictTypeMapper.class, () -> mock(DictTypeMapper.class))
             .withBean(DictItemMapper.class, () -> mock(DictItemMapper.class))
@@ -70,7 +71,7 @@ class DictionaryFeatureTest {
 
     @Test
     void disablingDictionaryRemovesRoutesAndMenuButKeepsProfile() {
-        runner.withPropertyValues(DictionaryEnabled.PROPERTY + "=false").run(context -> {
+        runner.withPropertyValues(DictionaryAutoConfiguration.ENABLED_PROPERTY + "=false").run(context -> {
             assertThat(context).doesNotHaveBean(DictService.class)
                     .doesNotHaveBean(DictTypeController.class).doesNotHaveBean(DictItemController.class);
             var mvc = MockMvcBuilders.webAppContextSetup(context.getSourceApplicationContext()).build();
@@ -86,9 +87,9 @@ class DictionaryFeatureTest {
 
     @Test
     void rejectsInvalidFlagInsteadOfStartingWithInconsistentRoutesAndMenus() {
-        runner.withPropertyValues(DictionaryEnabled.PROPERTY + "=tru")
+        runner.withPropertyValues(DictionaryAutoConfiguration.ENABLED_PROPERTY + "=tru")
                 .run(context -> assertThat(context).hasFailed().getFailure()
-                        .hasRootCauseMessage(DictionaryEnabled.PROPERTY + " must be true or false"));
+                        .hasRootCauseMessage(DictionaryAutoConfiguration.ENABLED_PROPERTY + " must be true or false"));
     }
 
     private static PermissionMapper permissions() {

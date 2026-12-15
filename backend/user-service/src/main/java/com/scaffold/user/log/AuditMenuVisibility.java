@@ -1,7 +1,8 @@
 package com.scaffold.user.log;
 
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.menu.MenuVisibilityPolicy;
+import com.scaffold.audit.log.AuditAutoConfiguration;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.menu.MenuVisibilityPolicy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -9,10 +10,7 @@ import org.springframework.stereotype.Component;
 public final class AuditMenuVisibility implements MenuVisibilityPolicy {
     private final boolean enabled;
 
-    public AuditMenuVisibility(@Value("${" + AuditEnabled.PROPERTY + ":true}") String value) {
-        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
-            throw new IllegalArgumentException(AuditEnabled.PROPERTY + " must be true or false");
-        }
+    public AuditMenuVisibility(@Value("${" + AuditAutoConfiguration.ENABLED_PROPERTY + ":true}") String value) {
         enabled = Boolean.parseBoolean(value);
     }
 

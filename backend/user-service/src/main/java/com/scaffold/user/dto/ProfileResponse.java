@@ -1,6 +1,6 @@
 package com.scaffold.user.dto;
 
-import com.scaffold.user.entity.User;
+import com.scaffold.account.entity.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;

@@ -5,11 +5,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scaffold.auth.AuthAutoConfiguration;
 import com.scaffold.auth.AuthManager;
 import com.scaffold.auth.model.UserInfo;
-import com.scaffold.user.dto.ProfileUpdateRequest;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.enums.EnableStatus;
-import com.scaffold.user.service.RbacService;
-import com.scaffold.user.service.UserService;
+import com.scaffold.account.AccountAutoConfiguration;
+import com.scaffold.account.dto.ProfileUpdateRequest;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.enums.EnableStatus;
+import com.scaffold.account.service.RbacService;
+import com.scaffold.account.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration;
@@ -37,6 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = ProfileContractTest.ControllerContext.class, properties = {
         "spring.cloud.nacos.discovery.enabled=false",
         "spring.cloud.nacos.discovery.register-enabled=false",
+        "scaffold.management.dictionary.enabled=false",
+        "scaffold.management.audit.enabled=false",
         "springdoc.api-docs.enabled=true"
 })
 @AutoConfigureMockMvc(addFilters = false)
@@ -48,7 +51,7 @@ class ProfileContractTest {
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(exclude = {
             DataSourceAutoConfiguration.class, SecurityAutoConfiguration.class,
-            ManagementWebSecurityAutoConfiguration.class, AuthAutoConfiguration.class
+            ManagementWebSecurityAutoConfiguration.class, AuthAutoConfiguration.class, AccountAutoConfiguration.class
     })
     @Import(UserController.class)
     static class ControllerContext {}

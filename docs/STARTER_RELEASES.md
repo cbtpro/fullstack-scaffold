@@ -1,6 +1,6 @@
 # 发布和升级后端 Starter
 
-后端公共模块按同一个版本发布：Maven 父 POM、`common`、`auth-starter`、`captcha-starter` 、`id-starter` 和 `storage-starter`。消费方只声明需要的模块；同一个父版本会固定整套内部依赖，业务项目自身的版本号独立。
+后端公共模块按同一个版本发布。Maven 父 POM 统一管理 `common`、`auth-starter`、`captcha-starter`、`id-starter`、`storage-starter`、`dictionary-starter`、`audit-starter` 和 `account-starter`。消费方只声明需要的模块，业务项目自身的版本号独立。生成后可按需添加 [字典](MODULES.md#字典管理)、[审计](MODULES.md#登录与操作审计) 和 [账号管理](MODULES.md#账号管理)。
 
 在仓库根目录执行（Bash、JDK 17+、Maven 3.9+）：
 

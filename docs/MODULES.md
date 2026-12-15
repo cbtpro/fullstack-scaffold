@@ -15,31 +15,86 @@
 - 不承诺给所有模块加一个相同的开关。鉴权关闭会改变安全边界；基础契约关闭会影响所有调用方。需要不同策略时，优先在初始化阶段选择合适依赖。
 - 新生成项目关闭验证码后不注册示例验证码路由。现有 user-service 保留登录挑战接口，通过显式状态通知双端，见下文。
 - 生成项目选装 id 时，示例记录会注入发号器。直接关闭 id 而保留这一业务适配会启动失败，这是依赖缺失；不要使用静默降级生成另一类 ID。
-- 当前管理能力仍由 user-service 承载。字典、审计已支持独立关闭，尚未拆成独立制品；用户和角色尚未选装化。初始化器不复制管理后台。
+- 账号、字典和审计可分别引入并配置。初始化器生成的项目独立于现有管理后台。
+
+## 账号管理
+
+### 独立应用接入
+
+使用同版本 Starter 父 POM 的应用可以声明 `com.scaffold:account-starter`。模块提供 MyBatis-Plus 账号存储、本人资料和改密服务、角色权限读取及默认 `AuthUserLoader`。应用可提供自己的 `AuthUserLoader` 作为鉴权来源。自有账号来源与账号管理维护的表是否同步，由宿主决定。登录流程、设备管理和菜单输出由宿主接入。
+
+配置 MySQL 数据源和 JDBC 驱动。独立新库使用 Flyway 时，声明 `flyway-core`、`flyway-mysql`，并在 `spring.flyway.locations` 中包含 `classpath:db/scaffold/account`。此目录的 V1 只建账号、角色、权限、权限组及四张关联表。与宿主共用迁移历史时为账号保留 V1。已有 V1 的宿主可采用独立 schema 和迁移历史，或在自己的迁移序列中编排等价的建表步骤。模块使用宿主配置的 MyBatis-Plus 主键生成器，未配置时使用 MyBatis-Plus 默认实现。
+
+独立接入时后台维护默认关闭。Servlet 应用设置 `scaffold.management.account-admin.enabled=true` 后注册用户、角色、权限和权限组的管理服务与接口。账号迁移只建表，首个管理账号和权限由宿主按部署流程初始化。宿主提供 MyBatis-Plus 拦截器或字段填充器时，应保留分页插件以及账号创建时间、更新时间和逻辑删除标记的填充。
+
+### 现有 user-service 升级
+
+现有部署继续默认启用账号管理，可设置 `ACCOUNT_ADMIN_ENABLED=false` 或 `scaffold.management.account-admin.enabled=false`，在下次启动时撤下管理接口和双端菜单。登录、本人资料、本人改密、设备管理及角色权限读取继续运行。Docker 环境文件更新后，用 Maven 更新 user-service。详见 [Docker 单模块部署](DOCKER.md#单模块)。
+
+原有 `V1__baseline_schema.sql` 与 `flyway_schema_history` 继续负责存量库。该 V1 同时包含设备和发号等表，保持原样。现有 user-service 的迁移位置维持当前配置，独立账号 V1 只用于独立应用。账号数据、角色分配和已存储的密码散列可继续使用，回退无需修改账号表。
+
+管理接口路径保持原有约定。升级后，用户列表和详情都要求现有 `api:user:list` 权限，旧部署自定义的管理角色按需授予此权限。创建用户须显式提交 6–32 位密码，编辑时留空仍表示保留原密码。双端表单已同步调整。
+
+```sh
+mvn -f backend/pom.xml -pl user-service -am test \
+  -Dtest=AccountStarterTest,AccountAdminFeatureTest,UserServiceBusinessTest,PermissionResolutionBusinessTest,ManagementMigrationTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+测试覆盖独立装配、管理权限、关闭后的登录及权限读取、独立建库和旧库升级。真实数据库用例使用 MySQL 测试实例，连接参数见下文。
 
 ## 字典管理
 
-现有部署默认启用。给 user-service 设置 `DICTIONARY_ENABLED=false` 并重启，或设置 `scaffold.management.dictionary.enabled=false`。关闭后，字典类型、字典项（含按编码查询）的 HTTP 入口及字典服务不注册；两个前端通过后端菜单树同步隐藏入口。前端资源仍包含原页面，直接访问书签也不能调用已关闭的接口。关闭前应确认没有业务依赖按编码查询。
+### 独立应用接入
 
-字典类型和字典项的数据仍由 user-service 拥有；Flyway V4、表、角色权限和种子数据不变。重新启用后原数据可继续使用。菜单可见性在 RBAC 查询后单独过滤，只能移除菜单，不授予权限。配置只接受 `true` 或 `false`，错误值会阻止启动。
+`com.scaffold:dictionary-starter` 由 [Starter 发布流程](STARTER_RELEASES.md) 生成，可在采用同版本父 POM 的应用中加入以下依赖。
+
+```xml
+<dependency>
+    <groupId>com.scaffold</groupId>
+    <artifactId>dictionary-starter</artifactId>
+</dependency>
+```
+
+配置 MySQL 数据源。使用 Flyway 的应用自行声明 `flyway-core`、`flyway-mysql` 与 MySQL JDBC 驱动，并把 `classpath:db/scaffold/dictionary` 加入 `spring.flyway.locations`。字典制品负责 `sys_dict_type`、`sys_dict_item` 的 DDL，宿主负责启用 Flyway、安排执行顺序并管理数据。共享迁移历史时须为字典保留 V4。如果宿主已使用 V4，接入前应选用独立 schema 和迁移历史，或在宿主的迁移序列中编排等价的建表步骤并采用该宿主自己的迁移目录。
+
+Servlet 应用获得原有 `/api/dict-type`、`/api/dict-item` 接口。宿主按鉴权 Starter 配置 JWT 或 Sa-Token，并分配原有 `api:dict-type:*`、`api:dict-item:*` 权限码中的具体权限。按编码查询沿用登录校验。业务代码可注入 `DictService`，也可提供同类型 Bean 替换默认实现。若宿主已有 MyBatis-Plus 拦截器，应由宿主保留分页插件。字典使用宿主配置的主键生成器，未自定义时使用 MyBatis-Plus 默认实现。
+
+### 现有 user-service 升级
+
+新版 user-service 已声明字典依赖。字典迁移与应用、审计迁移共用同一条 Flyway 历史。升级前备份数据，按现有部署入口替换应用。如果环境自定义了 `SPRING_FLYWAY_LOCATIONS`，须包含 `classpath:db/scaffold/dictionary` 及下文的审计目录。V4 的文件名和内容与旧版逐字节一致，已有 V4 由 Flyway 校验后沿用，无需执行 `repair` 或回填历史。回退到旧版应用时恢复该版本原有的迁移目录配置。
+
+现有部署默认启用。设置 `DICTIONARY_ENABLED=false` 或 `scaffold.management.dictionary.enabled=false`，在下次启动时停用字典接口、服务和 Mapper，双端侧栏同步隐藏入口。关闭期间继续加载 V4 迁移资源，使历史记录保持可校验。原有权限数据、字典表和业务数据可在重新启用后继续使用。配置只接受 `true` 或 `false`。
 
 ```sh
 mvn -f backend/pom.xml -pl user-service -am test \
-  -Dtest=DictionaryFeatureTest -Dsurefire.failIfNoSpecifiedTests=false
+  -Dtest=DictionaryStarterTest,DictionaryFeatureTest,ManagementMigrationTest,DictServiceBusinessTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-此测试验证两种配置下的控制器、菜单响应及非字典接口，使用 Mapper 和身份解析测试替身，不要求数据库或网关。
+迁移回归使用测试实例创建临时 schema，模拟旧布局已执行 V1 至 V4、字典已有数据的场景。提供可创建临时 schema 的 MySQL 测试账号，连接参数使用 `-Dit.db.url`、`-Dit.db.user` 和 `-Dit.db.password`。
 
 ## 登录与操作审计
 
-现有部署默认启用。给 user-service 设置 `AUDIT_ENABLED=false` 并重启，或设置 `scaffold.management.audit.enabled=false`。关闭后停止应用的登录、登出及操作审计写入，撤下审计查询接口和两个前端菜单。运行日志、网关日志、验证码、账号锁定和鉴权不受此开关控制。配置仅接受 `true` 或 `false`。
+### 独立应用接入
 
-审计表、迁移、权限和历史记录保留；重新启用后可继续查询旧记录。登录控制器只依赖 `LoginAudit` 接口，关闭时由空实现承接调用；操作审计切面、记录器与专用线程池随开关退出。此开关不迁移数据，也不在运行中切换。
+使用同版本 Starter 父 POM 的 Servlet 应用可以声明 `com.scaffold:audit-starter`。配置 MySQL 数据源和 JDBC 驱动。使用 Flyway 时声明 `flyway-core`、`flyway-mysql`，并将 `classpath:db/scaffold/audit` 加入 `spring.flyway.locations`。审计制品维护 `sys_operation_log` 和 `sys_login_log` 的表结构，宿主负责迁移执行和数据保留。共享迁移历史时为审计保留 V2、V3。版本冲突时可使用独立 schema 与迁移历史，或由宿主在自己的迁移序列中编排等价的建表步骤。
+
+在需要留痕的 Servlet 入口使用 `@OperationLog`。宿主在登录和登出流程中调用 `LoginAudit.record`，由 Starter 采集请求信息并写入。查询沿用 `/api/operation-log/list`、`/api/login-log/list`，分别要求 `api:operation-log:list`、`api:login-log:list` 权限。宿主提供 MyBatis-Plus 拦截器时，由宿主保留分页插件。审计使用宿主配置的主键生成器，未自定义时使用 MyBatis-Plus 默认实现。
+
+### 现有 user-service 升级
+
+新版已声明审计依赖。若部署覆盖了 `SPRING_FLYWAY_LOCATIONS`，须追加 `classpath:db/scaffold/audit` 并保留该版本所需的其他目录。V2、V3 的文件名和内容原样保留，Flyway 使用原有历史表校验，已有记录继续查询。回退时恢复目标版本原有的迁移目录配置。
+
+审计默认启用。设置 `AUDIT_ENABLED=false` 或 `scaffold.management.audit.enabled=false`，下次启动时停止登录、登出及操作审计写入，撤下审计查询和两端菜单。默认 `LoginAudit` 切换为空实现，验证码、账号锁定、鉴权和运行日志继续工作。迁移仍参与校验，重新启用后可继续查询历史记录。配置只接受 `true` 或 `false`。
 
 ```sh
 mvn -f backend/pom.xml -pl user-service -am test \
-  -Dtest=AuditFeatureTest,LoginLogRecorderTest -Dsurefire.failIfNoSpecifiedTests=false
+  -Dtest=AuditStarterTest,AuditFeatureTest,LoginLogRecorderTest,AuditPersistenceTest,ManagementMigrationTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
 ```
+
+数据库用例验证真实日志写入和分页查询，以及旧布局迁移后审计和字典数据的保留。连接参数与字典测试相同。
 
 ## 登录验证码策略
 

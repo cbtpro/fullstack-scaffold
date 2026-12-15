@@ -1,6 +1,13 @@
 package com.scaffold.user.log;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.scaffold.audit.log.AuditAutoConfiguration;
+import com.scaffold.audit.log.LoginAudit;
+import com.scaffold.audit.log.LoginLogRecorder;
+import com.scaffold.audit.log.OperationLogAspect;
+import com.scaffold.audit.log.OperationLogRecorder;
+import com.scaffold.audit.mapper.LoginLogMapper;
+import com.scaffold.audit.mapper.OperationLogMapper;
 import com.scaffold.auth.AuthManager;
 import com.scaffold.auth.AuthProperties;
 import com.scaffold.auth.model.LoginResult;
@@ -10,21 +17,16 @@ import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
 import com.scaffold.common.exception.GlobalExceptionHandler;
 import com.scaffold.user.controller.LoginController;
-import com.scaffold.user.controller.LoginLogController;
-import com.scaffold.user.controller.OperationLogController;
 import com.scaffold.user.controller.UserController;
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.mapper.LoginLogMapper;
-import com.scaffold.user.mapper.OperationLogMapper;
-import com.scaffold.user.mapper.PermissionMapper;
-import com.scaffold.user.mapper.RoleMapper;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.mapper.PermissionMapper;
+import com.scaffold.account.mapper.RoleMapper;
 import com.scaffold.user.security.LoginLockoutService;
 import com.scaffold.user.security.LoginCaptchaConfiguration;
-import com.scaffold.user.service.UserService;
-import com.scaffold.user.service.impl.LoginLogServiceImpl;
-import com.scaffold.user.service.impl.OperationLogServiceImpl;
-import com.scaffold.user.service.impl.RbacServiceImpl;
+import com.scaffold.account.service.UserService;
+import com.scaffold.account.service.impl.RbacServiceImpl;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -48,15 +50,13 @@ class AuditFeatureTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
-    @Import({AuditAsyncConfig.class, LoginLogRecorder.class, DisabledLoginAudit.class,
-            OperationLogAspect.class, OperationLogRecorder.class, AuditMenuVisibility.class,
-            LoginLogServiceImpl.class, OperationLogServiceImpl.class,
-            LoginLogController.class, OperationLogController.class,
+    @Import({AuditMenuVisibility.class,
             LoginController.class, LoginCaptchaConfiguration.class, UserController.class,
             RbacServiceImpl.class, GlobalExceptionHandler.class})
     static class FeatureContext {}
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(AuditAutoConfiguration.class))
             .withUserConfiguration(FeatureContext.class)
             .withBean(LoginLogMapper.class, () -> mock(LoginLogMapper.class))
             .withBean(OperationLogMapper.class, () -> mock(OperationLogMapper.class))
@@ -83,7 +83,7 @@ class AuditFeatureTest {
 
     @Test
     void disablingAuditLeavesLoginLogoutCaptchaAndLockoutInPlace() {
-        runner.withPropertyValues(AuditEnabled.PROPERTY + "=false").run(context -> {
+        runner.withPropertyValues(AuditAutoConfiguration.ENABLED_PROPERTY + "=false").run(context -> {
             assertThat(context).hasSingleBean(LoginAudit.class).doesNotHaveBean(OperationLogAspect.class)
                     .doesNotHaveBean(LoginLogRecorder.class).doesNotHaveBean(OperationLogRecorder.class)
                     .doesNotHaveBean("auditLogExecutor");

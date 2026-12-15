@@ -6,23 +6,23 @@ import com.scaffold.user.device.RiskLevel;
 import com.scaffold.user.device.UserDevice;
 import com.scaffold.user.device.UserDeviceMapper;
 import com.scaffold.user.device.UserDeviceRegistry;
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.entity.PermissionGroup;
-import com.scaffold.user.entity.PermissionGroupItem;
-import com.scaffold.user.entity.Role;
-import com.scaffold.user.entity.RolePermission;
-import com.scaffold.user.entity.RolePermissionGroup;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.entity.UserRole;
-import com.scaffold.user.enums.EnableStatus;
-import com.scaffold.user.mapper.PermissionGroupItemMapper;
-import com.scaffold.user.mapper.PermissionGroupMapper;
-import com.scaffold.user.mapper.PermissionMapper;
-import com.scaffold.user.mapper.RoleMapper;
-import com.scaffold.user.mapper.RolePermissionGroupMapper;
-import com.scaffold.user.mapper.RolePermissionMapper;
-import com.scaffold.user.mapper.UserRoleMapper;
-import com.scaffold.user.service.impl.UserServiceImpl;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.entity.PermissionGroup;
+import com.scaffold.account.entity.PermissionGroupItem;
+import com.scaffold.account.entity.Role;
+import com.scaffold.account.entity.RolePermission;
+import com.scaffold.account.entity.RolePermissionGroup;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.entity.UserRole;
+import com.scaffold.account.enums.EnableStatus;
+import com.scaffold.account.mapper.PermissionGroupItemMapper;
+import com.scaffold.account.mapper.PermissionGroupMapper;
+import com.scaffold.account.mapper.PermissionMapper;
+import com.scaffold.account.mapper.RoleMapper;
+import com.scaffold.account.mapper.RolePermissionGroupMapper;
+import com.scaffold.account.mapper.RolePermissionMapper;
+import com.scaffold.account.mapper.UserRoleMapper;
+import com.scaffold.account.mapper.UserMapper;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
@@ -122,7 +122,7 @@ public class TestDataRebuildRunner implements ApplicationRunner {
     private final GlobalSequenceAllocator sequenceAllocator;
     private final PasswordEncoder passwordEncoder;
 
-    private final UserServiceImpl userService;
+    private final UserMapper userMapper;
     private final RoleMapper roleMapper;
     private final PermissionMapper permissionMapper;
     private final PermissionGroupMapper permissionGroupMapper;
@@ -141,7 +141,7 @@ public class TestDataRebuildRunner implements ApplicationRunner {
                                  SnowflakeIdGenerator idGenerator,
                                  GlobalSequenceAllocator sequenceAllocator,
                                  PasswordEncoder passwordEncoder,
-                                 UserServiceImpl userService,
+                                 UserMapper userMapper,
                                  RoleMapper roleMapper,
                                  PermissionMapper permissionMapper,
                                  PermissionGroupMapper permissionGroupMapper,
@@ -158,7 +158,7 @@ public class TestDataRebuildRunner implements ApplicationRunner {
         this.idGenerator = idGenerator;
         this.sequenceAllocator = sequenceAllocator;
         this.passwordEncoder = passwordEncoder;
-        this.userService = userService;
+        this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
         this.permissionGroupMapper = permissionGroupMapper;
@@ -640,8 +640,8 @@ public class TestDataRebuildRunner implements ApplicationRunner {
             users.add(buildUser(String.format("user_%03d", i), "测试用户 " + i,
                     String.format("user_%03d@fullstack-scaffold.local", i)));
         }
-        // saveBatch：由统一 Snowflake 发号器逐条分配主键
-        userService.saveBatch(users);
+        // 批量插入：由统一 Snowflake 发号器逐条分配主键
+        userMapper.insert(users);
         List<Long> ids = users.stream().map(User::getId).toList();
         log.info("  用户 {} 个（含固定账号 3 个）", ids.size());
         return ids;

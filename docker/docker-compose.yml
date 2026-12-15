@@ -94,6 +94,7 @@ services:
     environment:
       # 环境档：dev / test / prod，见 backend/user-service/src/main/resources/application-*.yml
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      ACCOUNT_ADMIN_ENABLED: ${ACCOUNT_ADMIN_ENABLED:-true}
       DICTIONARY_ENABLED: ${DICTIONARY_ENABLED:-true}
       AUDIT_ENABLED: ${AUDIT_ENABLED:-true}
       CAPTCHA_ENABLED: ${CAPTCHA_ENABLED:-true}

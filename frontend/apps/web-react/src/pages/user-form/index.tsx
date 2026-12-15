@@ -193,7 +193,11 @@ export default function UserFormPage() {
             <Form.Item
               name="password"
               label={t('login.password')}
-              extra={mode === 'edit' ? t('user.passwordEditHint') : t('user.passwordHint')}
+              extra={mode === 'edit' ? t('user.passwordEditHint') : undefined}
+              rules={[
+                { required: mode !== 'edit', whitespace: true, message: t('login.passwordRequired') },
+                { min: 6, max: 32, message: t('user.passwordLength') },
+              ]}
             >
               <Input.Password autoComplete="new-password" />
             </Form.Item>

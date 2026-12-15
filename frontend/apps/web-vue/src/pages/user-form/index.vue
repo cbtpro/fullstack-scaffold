@@ -70,7 +70,11 @@
       <a-form-item
         :label="t('login.password')"
         name="password"
-        :extra="mode === 'edit' ? t('user.passwordEditHint') : t('user.passwordHint')"
+        :extra="mode === 'edit' ? t('user.passwordEditHint') : undefined"
+        :rules="[
+          { required: mode !== 'edit', whitespace: true, message: t('login.passwordRequired') },
+          { min: 6, max: 32, message: t('user.passwordLength') },
+        ]"
       >
         <a-input-password v-model:value="form.password" autocomplete="new-password" />
       </a-form-item>

@@ -4,11 +4,13 @@ import com.scaffold.common.api.PageQuery;
 import com.scaffold.common.api.PageResult;
 import com.scaffold.common.api.ResultCode;
 import com.scaffold.common.exception.BizException;
-import com.scaffold.user.dto.ProfileUpdateRequest;
-import com.scaffold.user.entity.Role;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.enums.EnableStatus;
-import com.scaffold.user.mapper.UserMapper;
+import com.scaffold.account.dto.ProfileUpdateRequest;
+import com.scaffold.account.entity.Role;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.enums.EnableStatus;
+import com.scaffold.account.mapper.UserMapper;
+import com.scaffold.account.service.UserAdminService;
+import com.scaffold.account.service.UserService;
 import com.scaffold.user.support.ItDatabase;
 import com.scaffold.user.support.TestDataFixture;
 import org.junit.jupiter.api.AfterEach;
@@ -56,6 +58,9 @@ class UserServiceBusinessTest {
     private UserService userService;
 
     @Autowired
+    private UserAdminService userAdmin;
+
+    @Autowired
     private UserMapper userMapper;
 
     @Autowired
@@ -75,7 +80,7 @@ class UserServiceBusinessTest {
     }
 
     private User newTrackedUser() {
-        User created = userService.create(fixture.user(fixture.uniqueUsername(), "Secret#123"));
+        User created = userAdmin.create(fixture.user(fixture.uniqueUsername(), "Secret#123"));
         fixture.trackUser(created.getId());
         return created;
     }
@@ -84,7 +89,7 @@ class UserServiceBusinessTest {
     @DisplayName("创建用户：密码以 BCrypt 存储、对外响应不含明文，且用户名唯一")
     void createStoresBcryptPasswordOnly() {
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         fixture.trackUser(created.getId());
 
         assertThat(created.getId()).isNotNull();
@@ -98,29 +103,27 @@ class UserServiceBusinessTest {
         assertThat(stored).isNotEqualTo("Secret#123");
         assertThat(passwordEncoder.matches("Secret#123", stored)).isTrue();
 
-        assertThatThrownBy(() -> userService.create(fixture.user(username, "Secret#123")))
+        assertThatThrownBy(() -> userAdmin.create(fixture.user(username, "Secret#123")))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("用户名已存在");
     }
 
     @Test
-    @DisplayName("创建用户：用户名为必填；密码留空时按约定补默认口令，而不是落空密码")
-    void createRequiresUsernameOnly() {
-        assertThatThrownBy(() -> userService.create(fixture.user(" ", "Secret#123")))
+    @DisplayName("创建用户：用户名与密码均为必填")
+    void createRequiresUsernameAndPassword() {
+        assertThatThrownBy(() -> userAdmin.create(fixture.user(" ", "Secret#123")))
                 .isInstanceOf(BizException.class)
                 .satisfies(e -> assertThat(((BizException) e).getCode()).isEqualTo(ResultCode.PARAM_INVALID.getCode()));
 
-        User created = userService.create(fixture.user(fixture.uniqueUsername(), null));
-        fixture.trackUser(created.getId());
-        // 空密码被替换为约定口令，用默认口令校验应通过
-        assertThat(passwordEncoder.matches("123456", storedPassword(created.getId()))).isTrue();
+        assertThatThrownBy(() -> userAdmin.create(fixture.user(fixture.uniqueUsername(), null)))
+                .isInstanceOf(BizException.class).hasMessageContaining("新密码不能为空");
     }
 
     @Test
     @DisplayName("更新用户：可改昵称/邮箱/手机与状态，停用后立即失去登录资格")
     void updateProfileFieldsAndStatus() {
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         Long id = created.getId();
         fixture.trackUser(id);
 
@@ -131,7 +134,7 @@ class UserServiceBusinessTest {
         patch.setEmail("new@it.local");
         patch.setPhone("13900000000");
         patch.setStatus(EnableStatus.DISABLED);
-        User updated = userService.update(patch);
+        User updated = userAdmin.update(patch);
 
         assertThat(updated.getNickname()).isEqualTo("新昵称");
         assertThat(updated.getEmail()).isEqualTo("new@it.local");
@@ -147,7 +150,7 @@ class UserServiceBusinessTest {
     @DisplayName("个人中心：只改昵称/邮箱/手机；缺省字段不落空，用户名与密码不受影响")
     void updateProfileOnlyTouchesSelfFields() {
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         Long id = created.getId();
         fixture.trackUser(id);
         String passwordBefore = storedPassword(id);
@@ -221,10 +224,10 @@ class UserServiceBusinessTest {
         User created = newTrackedUser();
         Long id = created.getId();
 
-        assertThatThrownBy(() -> userService.resetPassword(id, "abc"))
+        assertThatThrownBy(() -> userAdmin.resetPassword(id, "abc"))
                 .isInstanceOf(BizException.class).hasMessageContaining("长度");
 
-        userService.resetPassword(id, "ResetSecret#789");
+        userAdmin.resetPassword(id, "ResetSecret#789");
         String stored = storedPassword(id);
         assertThat(passwordEncoder.matches("ResetSecret#789", stored)).isTrue();
         assertThat(passwordEncoder.matches("Secret#123", stored)).isFalse();
@@ -234,17 +237,17 @@ class UserServiceBusinessTest {
     @DisplayName("逻辑删除：记录不再可查、不再能登录，列表里也查不到")
     void deleteIsLogical() {
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         Long id = created.getId();
 
-        assertThat(userService.deleteById(id)).isTrue();
-        assertThatThrownBy(() -> userService.getById(id)).isInstanceOf(BizException.class);
+        assertThat(userAdmin.deleteById(id)).isTrue();
+        assertThatThrownBy(() -> userAdmin.getById(id)).isInstanceOf(BizException.class);
         assertThat(userService.loadUserByUsername(username)).isNull();
 
         PageQuery query = new PageQuery();
         query.setPage(1);
         query.setSize(10);
-        assertThat(userService.page(query, username).getList()).isEmpty();
+        assertThat(userAdmin.page(query, username).getList()).isEmpty();
     }
 
     @Test
@@ -255,14 +258,14 @@ class UserServiceBusinessTest {
         User created = newTrackedUser();
         Long id = created.getId();
 
-        userService.assignRoles(id, List.of(roleA.getId(), roleB.getId()));
-        assertThat(userService.listRoleIds(id)).containsExactlyInAnyOrder(roleA.getId(), roleB.getId());
+        userAdmin.assignRoles(id, List.of(roleA.getId(), roleB.getId()));
+        assertThat(userAdmin.listRoleIds(id)).containsExactlyInAnyOrder(roleA.getId(), roleB.getId());
 
-        userService.assignRoles(id, List.of(roleB.getId()));
-        assertThat(userService.listRoleIds(id)).containsExactly(roleB.getId());
+        userAdmin.assignRoles(id, List.of(roleB.getId()));
+        assertThat(userAdmin.listRoleIds(id)).containsExactly(roleB.getId());
 
-        userService.assignRoles(id, List.of());
-        assertThat(userService.listRoleIds(id)).isEmpty();
+        userAdmin.assignRoles(id, List.of());
+        assertThat(userAdmin.listRoleIds(id)).isEmpty();
     }
 
     @Test
@@ -270,10 +273,10 @@ class UserServiceBusinessTest {
     void loadUserByUsernameCarriesAuthorities() {
         Role role = fixture.createRole("it_role_load");
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         Long id = created.getId();
         fixture.trackUser(id);
-        userService.assignRoles(id, List.of(role.getId()));
+        userAdmin.assignRoles(id, List.of(role.getId()));
 
         var loginUser = userService.loadUserByUsername(username);
         assertThat(loginUser.getId()).isEqualTo(id);
@@ -289,20 +292,20 @@ class UserServiceBusinessTest {
     @DisplayName("分页查询：关键字命中用户名，且列表接口不返回密码；删除后不再返回")
     void pageFiltersByKeyword() {
         String username = fixture.uniqueUsername();
-        User created = userService.create(fixture.user(username, "Secret#123"));
+        User created = userAdmin.create(fixture.user(username, "Secret#123"));
         Long id = created.getId();
 
         PageQuery query = new PageQuery();
         query.setPage(1);
         query.setSize(10);
-        PageResult<User> page = userService.page(query, username);
+        PageResult<User> page = userAdmin.page(query, username);
 
         assertThat(page.getList()).extracting(User::getUsername).containsExactly(username);
         assertThat(page.getTotal()).isEqualTo(1L);
         assertThat(page.getList()).allSatisfy(u -> assertThat(u.getPassword()).isNull());
 
-        userService.deleteById(id);
-        assertThat(userService.page(query, username).getList()).isEmpty();
+        userAdmin.deleteById(id);
+        assertThat(userAdmin.page(query, username).getList()).isEmpty();
 
         fixture.trackUser(id);
     }

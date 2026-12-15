@@ -1,9 +1,9 @@
 package com.scaffold.user.support;
 
 import com.scaffold.common.exception.BizException;
-import com.scaffold.user.entity.Role;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.service.RoleService;
+import com.scaffold.account.entity.Role;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.service.RoleService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 

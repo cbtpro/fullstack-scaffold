@@ -1,11 +1,16 @@
 package com.scaffold.user.service;
 
 import com.scaffold.common.exception.BizException;
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.entity.PermissionGroup;
-import com.scaffold.user.entity.Role;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.enums.EnableStatus;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.entity.PermissionGroup;
+import com.scaffold.account.entity.Role;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.enums.EnableStatus;
+import com.scaffold.account.service.PermissionGroupService;
+import com.scaffold.account.service.PermissionService;
+import com.scaffold.account.service.RbacService;
+import com.scaffold.account.service.RoleService;
+import com.scaffold.account.service.UserAdminService;
 import com.scaffold.user.support.ItDatabase;
 import com.scaffold.user.support.TestDataFixture;
 import org.junit.jupiter.api.DisplayName;
@@ -63,7 +68,7 @@ class PermissionResolutionBusinessTest {
     private PermissionGroupService permissionGroupService;
 
     @Autowired
-    private UserService userService;
+    private UserAdminService userService;
 
     @Autowired
     private TestDataFixture fixture;

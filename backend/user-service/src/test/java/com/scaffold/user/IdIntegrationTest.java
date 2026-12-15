@@ -5,14 +5,14 @@ import com.scaffold.common.api.PageResult;
 import com.scaffold.id.GlobalSequenceAllocator;
 import com.scaffold.id.JdbcWorkerIdLease;
 import com.scaffold.id.SnowflakeIdGenerator;
-import com.scaffold.user.entity.Permission;
-import com.scaffold.user.entity.Role;
-import com.scaffold.user.entity.User;
-import com.scaffold.user.enums.EnableStatus;
-import com.scaffold.user.mapper.PermissionMapper;
-import com.scaffold.user.mapper.RoleMapper;
-import com.scaffold.user.mapper.UserRoleMapper;
-import com.scaffold.user.service.impl.UserServiceImpl;
+import com.scaffold.account.entity.Permission;
+import com.scaffold.account.entity.Role;
+import com.scaffold.account.entity.User;
+import com.scaffold.account.enums.EnableStatus;
+import com.scaffold.account.mapper.PermissionMapper;
+import com.scaffold.account.mapper.RoleMapper;
+import com.scaffold.account.mapper.UserRoleMapper;
+import com.scaffold.account.service.impl.UserAdminServiceImpl;
 import com.scaffold.user.support.ItDatabase;
 import com.scaffold.user.testdata.TestDataProperties;
 import com.scaffold.user.testdata.TestDataRebuildRunner;
@@ -85,7 +85,7 @@ class IdIntegrationTest {
     }
 
     @Autowired
-    private UserServiceImpl userService;
+    private UserAdminServiceImpl userService;
     @Autowired
     private RoleMapper roleMapper;
     @Autowired

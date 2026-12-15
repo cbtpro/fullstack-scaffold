@@ -1,7 +1,7 @@
 package com.scaffold.user.util;
 
 import com.scaffold.user.dto.MenuNode;
-import com.scaffold.user.entity.Permission;
+import com.scaffold.account.entity.Permission;
 
 import java.util.ArrayList;
 import java.util.Comparator;
